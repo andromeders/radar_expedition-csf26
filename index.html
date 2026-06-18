@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANDROMEDERS | Mission Control Blueprint</title>
+    <style>
+        :root {
+            --bg-deep: #0a0f1d;
+            --bg-surface: #12192c;
+            --primary: #00ff66;
+            --primary-glow: rgba(0, 255, 102, 0.2);
+            --accent-alert: #ff3333;
+            --accent-alert-glow: rgba(255, 51, 51, 0.2);
+            --text-main: #e2e8f0;
+            --text-muted: #64748b;
+            --border: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Header Navigation */
+        header {
+            background: var(--bg-surface);
+            border-bottom: 2px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-tag {
+            background: var(--primary-glow);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .mission-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .timestamp-badge {
+            font-family: monospace;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Main Workspace Layout */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        nav {
+            width: 320px;
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 1.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary-glow);
+            color: var(--primary);
+        }
+
+        .nav-item .step-num {
+            font-family: monospace;
+            opacity: 0.5;
+        }
+
+        /* Radar Analytics Panel (Sidebar Bottom) */
+        .telemetry-widget {
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .radar-container {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 1rem auto;
+            border: 2px solid rgba(0,255,102,0.15);
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .radar-sweep {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: conic-gradient(from 0deg, transparent 70%, var(--primary-glow) 95%, var(--primary) 100%);
+            border-radius: 50%;
+            animation: sweep 4s linear infinite;
+            transform-origin: center;
+        }
+
+        .radar-target {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: var(--accent-alert);
+            border-radius: 50%;
+            top: 40%;
+            left: 70%;
+            box-shadow: 0 0 8px var(--accent-alert);
+            animation: pulse-target 2s infinite;
+        }
+
+        @keyframes sweep {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse-target {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        /* Dynamic Presentation Viewport */
+        main {
+            flex: 1;
+            padding: 2.5rem;
+            overflow-y: auto;
+            background: radial-gradient(circle at 80% 20%, #16223f 0%, var(--bg-deep) 70%);
+        }
+
+        .slide-content {
+            display: none;
+            max-width: 900px;
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+
+        .slide-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Industrial UI Formatting */
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: #ffffff;
+            border-left: 4px solid var(--primary);
+            padding-left: 12px;
+        }
+
+        p {
+            line-height: 1.7;
+            color: var(--text-main);
+            margin-bottom: 1.5rem;
+            font-size: 1.05rem;
+        }
+
+        .architecture-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 2rem;
+        }
+
+        .arch-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .arch-card:hover {
+            border-color: var(--primary);
+        }
+
+        .arch-card h3 {
+            color: var(--primary);
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Script UI Layout */
+        .script-block {
+            background: var(--bg-surface);
+            border-left: 4px solid var(--border);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.2rem;
+            border-radius: 0 8px 8px 0;
+            position: relative;
+        }
+
+        .script-block.active-role {
+            border-left-color: var(--primary);
+            background: linear-gradient(90deg, rgba(0,255,102,0.03) 0%, var(--bg-surface) 100%);
+        }
+
+        .role-badge {
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        .role-commander { color: #38bdf8; }
+        .role-hardware { color: #fb923c; }
+        .role-firmware { color: #a78bfa; }
+        .role-analyst { color: #f43f5e; }
+
+        .quote-text {
+            font-style: italic;
+            color: #cbd5e1;
+        }
+
+        /* Formula Box Styling */
+        .formula-box {
+            background: #0f172a;
+            border: 1px dashed var(--primary);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            font-family: monospace;
+            margin: 2rem 0;
+        }
+
+        .formula-main {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        /* Action controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            color: var(--bg-deep);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-tag">STREAM</div>
+            <div class="mission-title">ANDROMEDERS RADAR EXPEDITION</div>
+        </div>
+        <div class="timestamp-badge">OUTPOST KENITRA // LAUNCH: JUNE 2026</div>
+    </header>
+
+    <div class="workspace">
+        
+        <nav>
+            <ul class="nav-links">
+                <li class="nav-item active" onclick="switchSlide(0)">
+                    <span class="step-num">01</span> MISSION BRIEFING
+                </li>
+                <li class="nav-item" onclick="switchSlide(1)">
+                    <span class="step-num">02</span> ARCHITECTURE STACK
+                </li>
+                <li class="nav-item" onclick="switchSlide(2)">
+                    <span class="step-num">03</span> EMBEDDED LOGIC MATH
+                </li>
+                <li class="nav-item" onclick="switchSlide(3)">
+                    <span class="step-num">04</span> MISSION CONTROL SCRIPT
+                </li>
+                <li class="nav-item" onclick="switchSlide(4)">
+                    <span class="step-num">05</span> SYSTEM RUNBOOK
+                </li>
+            </ul>
+
+            <div class="telemetry-widget">
+                <div class="radar-container">
+                    <div class="radar-sweep"></div>
+                    <div class="radar-target"></div>
+                </div>
+                <div style="font-family: monospace; font-size: 0.75rem; text-align: center; color: var(--primary)">
+                    ACTIVE RADAR SWEEP // 180° OK
+                </div>
+            </div>
+        </nav>
+
+        <main>
+            
+            <div class="slide-content active">
+                <h2>The Mission Briefing</h2>
+                <p>Welcome, Team. As Full-Stack Engineers, we approach building this cyber-physical system exactly like deploying a production-grade enterprise application. We are not just putting together plastic components and wiring up sensors; we are building an integrated cyber-physical node from scratch.</p>
+                <p>This interactive control center provides your team with the end-to-end blueprint needed to understand structural mechanics, firmware computations, and interface processing logic to deliver a bulletproof defense briefing to High Command.</p>
+                <div class="controls">
+                    <button class="btn" onclick="switchSlide(1)">Next: View System Architecture</button>
+                </div>
+            </div>
+
+            <div class="slide-content">
+                <h2>Full-Stack IoT Architecture</h2>
+                <p>To pitch this system effectively, you must articulate data flows across all abstract engineering layers. The system processes edge environment triggers sequentially across three fundamental domains:</p>
+                
+                <div class="architecture-grid">
+                    <div class="arch-card">
+                        <h3>1. Physical Layer</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Infrastructure Core</p>
+                        <p style="font-size: 0.9rem;">Acrylic chassis grid hosting the structural assembly, a PWM-controlled SG90 Micro-Servo node executing 180° scanning loops, and an HC-SR04 sonic transducer array.</p>
+                    </div>
+                    <div class="arch-card">
+                        <h3>2. Processing Layer</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Micro-Backend Logic</p>
+                        <p style="font-size: 0.9rem;">ATmega328P microcontroller managing continuous calculation execution loops, routed through an unmanaged unified bus architecture (V5 Expansion Shield).</p>
+                    </div>
+                    <div class="arch-card">
+                        <h3>3. Presentation Layer</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Frontend Vector UI</p>
+                        <p style="font-size: 0.9rem;">TFT LCD execution interface parsing streaming geometric arrays and rendering spatial matrices in real-time. Target coordinates turn into localized warning matrices.</p>
+                    </div>
+                </div>
+                <div class="controls">
+                    <button class="btn" onclick="switchSlide(2)">Next: Inspect Logic Engine</button>
+                </div>
+            </div>
+
+            <div class="slide-content">
+                <h2>The Embedded Physics Engine</h2>
+                <p>Hardware capabilities depend entirely on embedded firmware calibration. The calculation engine processes target distances by measuring the absolute time delta required for high-frequency acoustic waves (40 kHz) to leave and return to the transducer array at 20°C.</p>
+                
+                <div class="formula-box">
+                    <div class="formula-main">Distance = (Time Elapsed × 0.0343) / 2</div>
+                    <div style="color: var(--text-muted); font-size: 0.85rem;">
+                        Velocity Constant: 343 m/s (or 0.0343 cm/µs) | Division by 2 compensates for multi-directional trajectory path.
+                    </div>
+                </div>
+                <p>The code outputs automated 10µs trigger pulses to the array transmitter, polls internal clock arrays until structural refraction triggers the echo pin, and translates raw time matrix indexes into static centimeter values.</p>
+                <div class="controls">
+                    <button class="btn" onclick="switchSlide(3)">Next: Launch Presentation Script</button>
+                </div>
+            </div>
+
+            <div class="slide-content">
+                <h2>Mission Control Script</h2>
+                <p>Execute this precise communication framework seamlessly during validation windows. Highlight continuous team coordination cues to demonstrate master engineering competencies:</p>
+                
+                <div class="script-block active-role">
+                    <div class="role-badge role-commander">Phase 1 // Mission Commander</div>
+                    <div class="quote-text">"Attention Flight Deck! This is Team reporting from Outpost Kenitra. Current timestamp: June 2026. We are monitoring an unpredictable perimeter. Standard infrastructure failed. Initiating edge telemetry sweep."</div>
+                </div>
+
+                <div class="script-block">
+                    <div class="role-badge role-hardware">Phase 2 // Lead Hardware Engineer</div>
+                    <div class="quote-text">"We engineered an acrylic chassis grid. For tracking, we deployed a PWM-controlled SG90 node capable of precise 180° sweeps. Spatial detection is driven by an HC-SR04 ultrasonic array running on an active echo-location pipeline, wired through a V5 Shield for stable power rails."</div>
+                </div>
+
+                <div class="script-block">
+                    <div class="role-badge role-firmware">Phase 3 // Embedded Systems Specialist</div>
+                    <div class="quote-text">"Our backend logic runs directly on an ATmega328P microcontroller inside the Arduino R3. The firmware fires a 10µs high pulse to the transmitter, captures precise return time, and loops through sequential angular steps to process target exceptions instantly."</div>
+                </div>
+
+                <div class="script-block">
+                    <div class="role-badge role-analyst">Phase 4 // Data & Calibration Analyst</div>
+                    <div class="quote-text">"Warning! Intercepting object echo pulse at Step position 90°! Telemetry confirmed. The algorithm processed echo delay, calculated an active anomaly at exactly [X] centimeters, and updated the TFT LCD frontend interface real-time plotting index."</div>
+                </div>
+                <div class="controls">
+                    <button class="btn" onclick="switchSlide(4)">Next: View Strategic Drill Checklist</button>
+                </div>
+            </div>
+
+            <div class="slide-content">
+                <h2>Tactical Execution Checklists</h2>
+                <p>To dominate the evaluation review window, run through these engineering readiness checks immediately within your strategic units:</p>
+                
+                <ul style="margin-left: 20px; margin-bottom: 2rem; line-height: 1.8;">
+                    <li><strong>Role Optimization:</strong> Ensure precise alignment between Commander, Hardware, Firmware, and Data functional assignments today.</li>
+                    <li><strong>Interface Hand-Off Cues:</strong> Perfect physical hand gestures and timing transitions. The second the physical layout is pointed out, the structural logic engineer must assume data presentation flow.</li>
+                    <li><strong>Adaptive Contingency Protocol:</strong> If real-time target mapping fails under evaluation conditions, pivot into structural systems engineering diagnostic analysis: <em>"We are identifying advanced acoustic absorption indexes on this target composition matrix, confirming wave amplitude dissipation."</em> This turns an environmental variables bug into a professional QA display.</li>
+                </ul>
+                <div class="controls">
+                    <button class="btn" onclick="switchSlide(0)">Reset Presentation</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        function switchSlide(slideIndex) {
+            // Update Active Navigation Item View
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            navItems[slideIndex].classList.add('active');
+
+            // Update Active Slide Layout Content Display
+            const slides = document.querySelectorAll('.slide-content');
+            slides.forEach(slide => slide.classList.remove('active'));
+            slides[slideIndex].classList.add('active');
+        }
+
+        // Simulating role highlights for Slide 4 script pacing
+        let activeScriptLine = 0;
+        setInterval(() => {
+            const lines = document.querySelectorAll('.script-block');
+            if(lines.length > 0) {
+                lines.forEach(line => line.classList.remove('active-role'));
+                lines[activeScriptLine].classList.add('active-role');
+                activeScriptLine = (activeScriptLine + 1) % lines.length;
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
